@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rain Predictor Australia 🌧️</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            width: 420px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        p  { color: #666; margin-bottom: 24px; }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 15px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .result {
+            margin-top: 24px;
+            padding: 20px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .rain     { background: #dbeafe; border: 2px solid #3b82f6; }
+        .no-rain  { background: #fef9c3; border: 2px solid #eab308; }
+
+        .emoji    { font-size: 48px; margin-bottom: 8px; }
+        .message  { font-size: 18px; font-weight: bold; }
+        .prob     { color: #666; margin-top: 4px; }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 16px;
+            text-align: left;
+        }
+
+        .weather-item {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .weather-item span {
+            font-weight: bold;
+            color: #374151;
+        }
+
+        .loading { color: #666; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🌦️ Rain Predictor</h1>
+        <p>Will it rain tomorrow in Australia?</p>
+
+        <select id="city">
+            <option value="-33.8688,151.2093">Sydney</option>
+            <option value="-37.8136,144.9631">Melbourne</option>
+            <option value="-27.4698,153.0251">Brisbane</option>
+            <option value="-31.9505,115.8605">Perth</option>
+            <option value="-34.9285,138.6007">Adelaide</option>
+            <option value="-35.2809,149.1300">Canberra</option>
+            <option value="-12.4634,130.8456">Darwin</option>
+        </select>
+
+        <button onclick="predict()">
+            Check Tomorrow's Rain
+        </button>
+
+        <div class="loading" id="loading" style="display:none">
+            Fetching weather data...
+        </div>
+
+        <div class="result" id="result">
+            <div class="emoji"  id="emoji"></div>
+            <div class="message" id="message"></div>
+            <div class="prob"    id="prob"></div>
+            <div class="weather-grid" id="weather-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        async function predict() {
+            // Get selected city
+            const cityValue = document.getElementById('city').value
+            const [lat, lon] = cityValue.split(',')
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block'
+            document.getElementById('result').style.display  = 'none'
+
+            try {
+                // Call your API
+                const response = await fetch(
+                    `http://localhost:8000/predict?lat=${lat}&lon=${lon}`
+                )
+                const data = await response.json()
+
+                // Hide loading
+                document.getElementById('loading').style.display = 'none'
+
+                // Show result
+                const resultDiv = document.getElementById('result')
+                resultDiv.style.display = 'block'
+                resultDiv.className = 'result ' + (data.will_rain ? 'rain' : 'no-rain')
+
+                document.getElementById('emoji').innerHTML =
+                    data.will_rain ? '🌧️' : '☀️'
+
+                document.getElementById('message').innerHTML =
+                    data.message
+
+                document.getElementById('prob').innerHTML =
+                    `Probability: ${(data.probability * 100).toFixed(0)}%`
+
+                // Show weather data
+                const w = data.weather
+                document.getElementById('weather-grid').innerHTML = `
+                    <div class="weather-item">Humidity 9am<br><span>${w.Humidity9am}%</span></div>
+                    <div class="weather-item">Humidity 3pm<br><span>${w.Humidity3pm}%</span></div>
+                    <div class="weather-item">Pressure 9am<br><span>${w.Pressure9am} hPa</span></div>
+                    <div class="weather-item">Pressure 3pm<br><span>${w.Pressure3pm} hPa</span></div>
+                    <div class="weather-item">Max Temp<br><span>${w.MaxTemp}°C</span></div>
+                    <div class="weather-item">Min Temp<br><span>${w.MinTemp}°C</span></div>
+                    <div class="weather-item">Cloud 9am<br><span>${w.Cloud9am}%</span></div>
+                    <div class="weather-item">Cloud 3pm<br><span>${w.Cloud3pm}%</span></div>
+                    <div class="weather-item">Wind 9am<br><span>${w.WindSpeed9am} km/h</span></div>
+                    <div class="weather-item">Wind 3pm<br><span>${w.WindSpeed3pm} km/h</span></div>
+                `
+
+            } catch (error) {
+                document.getElementById('loading').innerHTML =
+                    'Error connecting to API. Is it running?'
+            }
+        }
+    </script>
+</body>
+</html>
